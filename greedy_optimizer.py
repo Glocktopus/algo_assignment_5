@@ -11,7 +11,7 @@ import time
 # PART 1: PACKAGE PRIORITIZATION (Activity Selection)
 # ============================================================================
 
-def maximize_deliveries(time_windows):
+def maximize_deliveries(time_windows:dict):
     """
     Schedule the maximum number of deliveries given time window constraints.
     
@@ -36,9 +36,14 @@ def maximize_deliveries(time_windows):
     # TODO: Implement greedy algorithm for activity selection
     # Hint: What greedy choice gives you the most room for future deliveries?
     # Hint: Think about sorting by a specific attribute
-    
-    pass  # Delete this and write your code
-
+    sorted_windows = sorted(time_windows, key=lambda x: x['end'])
+    deliveries = [sorted_windows[0]['delivery_id']]
+    last_end = sorted_windows[0]['end']
+    for window in sorted_windows[1:]:
+        if window['start'] >= last_end:
+            deliveries.append(window['delivery_id'])
+            last_end = window['end']
+    return deliveries
 
 # ============================================================================
 # PART 2: TRUCK LOADING (Fractional Knapsack)
@@ -76,7 +81,41 @@ def optimize_truck_load(packages, weight_limit):
     # Hint: What ratio determines which packages are most valuable per pound?
     # Hint: You can take fractions - if you have 5 lbs capacity left and a 10 lb package, take 0.5 of it
     
-    pass  # Delete this and write your code
+    sorted_packages = sorted(packages, key=lambda x: x['priority'] / x['weight'], reverse=True)
+    weight_loaded = 0
+    priority_loaded = 0
+    loaded_packages = []
+
+    for package in sorted_packages:
+
+        if weight_loaded + package['weight'] <= weight_limit:
+            loaded_packages_dict = {
+                'package_id': package['package_id'],
+                'fraction': 1.0
+            }
+            weight_loaded += package['weight']
+            priority_loaded += package['priority']
+            loaded_packages.append(loaded_packages_dict)
+
+
+        elif weight_loaded + package['weight'] > weight_limit:
+            fraction = (weight_limit - weight_loaded) / package['weight']
+
+            loaded_packages_dict = {
+                'package_id': package['package_id'],
+                'fraction': fraction
+            }
+            weight_loaded += fraction * package['weight']
+            priority_loaded += fraction * package['priority']
+            loaded_packages.append(loaded_packages_dict)
+            break
+
+    return {
+        'total_priority': priority_loaded,
+        'total_weight': weight_loaded,
+        'packages': loaded_packages
+    }
+
 
 
 # ============================================================================
@@ -112,7 +151,30 @@ def minimize_drivers(deliveries):
     # Hint: How do you know if a delivery overlaps with another?
     # Hint: Can you assign a delivery to an existing driver, or do you need a new one?
     
-    pass  # Delete this and write your code
+    sorted_deliveries = sorted(deliveries, key=lambda x: x['start'])
+    drivers = []
+    current_assignments = []
+
+    for delivery in sorted_deliveries:
+        assigned = False
+
+        for i, driver in enumerate(drivers):
+            if delivery['start'] >= driver:
+               drivers[i] = delivery['end']
+               current_assignments[i].append(delivery['delivery_id'])
+               assigned = True
+               break
+
+        if not assigned:
+            drivers.append(delivery['end'])
+            current_assignments.append([delivery['delivery_id']])
+
+    return {
+        'num_drivers': len(drivers),
+        'assignments': current_assignments
+    }
+
+
 
 
 # ============================================================================
@@ -300,6 +362,6 @@ if __name__ == "__main__":
     # test_package_prioritization()
     # test_truck_loading()
     # test_driver_assignment()
-    # benchmark_scenarios()
+    benchmark_scenarios()
     
     print("\n⚠ Uncomment the test functions in the main block to run tests!")
